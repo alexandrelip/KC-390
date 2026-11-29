@@ -91,6 +91,15 @@ elseif scenario == "Wings" then
     mission.coalition.blue.country = { { id = 2, name = "USA", plane = { group = { group } } } }
     mission.start_time = 43200
     for _, wind in pairs(mission.weather.wind) do wind.speed = 0 end
+elseif scenario == "Glass" then
+    local parked = assert(loadstring("return " .. serialize(prototypeGroup)))()
+    parked.name, parked.groupId, parked.uncontrolled = "GLASS_COLD_GROUP", 201, true
+    parked.units = { assert(loadstring("return " .. serialize(prototype)))() }
+    parked.units[1].name, parked.units[1].unitId = "GLASS_KC390", 201
+    assert(parked.route.points[1].type == "TakeOffParking", "Glass test requires a cold parking mission")
+    for _, coalitionData in pairs(mission.coalition) do coalitionData.country = {} end
+    mission.coalition.blue.country = { { id = 2, name = "USA", plane = { group = { parked } } } }
+    for _, wind in pairs(mission.weather.wind) do wind.speed = 0 end
 elseif scenario == "Damage" then
     for _, coalitionData in pairs(mission.coalition) do coalitionData.country = {} end
     mission.coalition.blue.country = {
@@ -295,6 +304,19 @@ timer.scheduleFunction(function(_, currentTime)
     if currentTime - started < 26 then return currentTime + 0.1 end
 end, nil, timer.getTime() + 0.1)
 ]=]
+elseif scenario == "Glass" then
+    runtime = [=[
+if KC390_AI_RUNNING then return end
+KC390_AI_RUNNING = true
+local started = timer.getTime()
+local unit = assert(Unit.getByName("GLASS_KC390"))
+env.info("KC390_AI_START glass id=" .. unit:getID())
+timer.scheduleFunction(function(_, currentTime)
+    if currentTime - started < 22 then return currentTime + 0.5 end
+    env.info("KC390_AI_RESULT OBSERVED")
+    trigger.action.setUserFlag("KC390_AI_DONE", 1)
+end, nil, timer.getTime() + 0.5)
+]=]
 elseif scenario == "Takeoff" then
     runtime = "local name = " .. string.format("%q", prototype.name) .. "\n" .. [=[
 if KC390_AI_RUNNING then return end
@@ -423,8 +445,50 @@ if rendered then
     options.difficulty.externalViews, options.difficulty.spectatorExternalViews = true, true
     options.difficulty.labels = 0
 end
-if scenario == "Wings" or scenario == "Missile" then options.graphics.width, options.graphics.height = 1280, 720 end
+if scenario == "Wings" or scenario == "Missile" or scenario == "Glass" then options.graphics.width, options.graphics.height = 1280, 720 end
 write(profile .. "/Config/options.lua", "options = " .. serialize(options))
+if scenario == "Glass" then
+    write(profile .. "/Scripts/Export.lua", [=[
+-- Distance in metres from the cockpit centre for each capture; the camera sits ahead of the nose, to the left and above.
+local shots = { { at = 5, distance = 14 }, { at = 9, distance = 30 }, { at = 13, distance = 60 }, { at = 17, distance = 110 } }
+local targetId, lastPosition, lastHeading, started, nextShot = nil, nil, nil, nil, 1
+local function normalize(vector)
+    local length = math.sqrt(vector.x^2 + vector.y^2 + vector.z^2)
+    return { x = vector.x / length, y = vector.y / length, z = vector.z / length }
+end
+function LuaExportAfterNextFrame()
+    local current = LoGetModelTime()
+    if not started then started = current end
+    if not targetId then
+        for identifier, object in pairs(LoGetWorldObjects() or {}) do
+            if object.Name == "KC-390" and object.Position then targetId = identifier end
+        end
+    end
+    local target = current - started < 19 and targetId and LoGetObjectById(targetId)
+    if target and target.Position and target.Heading then lastPosition, lastHeading = target.Position, target.Heading end
+    if not lastPosition then return end
+    local ahead = { x = math.cos(lastHeading), y = 0, z = math.sin(lastHeading) }
+    local rightward = { x = -math.sin(lastHeading), y = 0, z = math.cos(lastHeading) }
+    local shot = shots[math.min(nextShot, #shots)]
+    local look = { x = lastPosition.x + ahead.x * 9.5, y = lastPosition.y + 0.6, z = lastPosition.z + ahead.z * 9.5 }
+    local offset = { x = ahead.x * 0.75 - rightward.x * 0.65, y = 0.12, z = ahead.z * 0.75 - rightward.z * 0.65 }
+    offset = normalize(offset)
+    local position = { x = look.x + offset.x * shot.distance, y = look.y + offset.y * shot.distance, z = look.z + offset.z * shot.distance }
+    local forward = normalize({ x = look.x - position.x, y = look.y - position.y, z = look.z - position.z })
+    local right = normalize({ x = -forward.z, y = 0, z = forward.x })
+    local up = { x = right.y * forward.z - right.z * forward.y, y = right.z * forward.x - right.x * forward.z, z = right.x * forward.y - right.y * forward.x }
+    if current - started < 19 then LoSetCameraPosition({ p = position, x = forward, y = up, z = right }) end
+    if nextShot <= #shots and current - started >= shots[nextShot].at then
+        local camera = LoGetCameraPosition()
+        local error = math.sqrt((camera.p.x - position.x)^2 + (camera.p.y - position.y)^2 + (camera.p.z - position.z)^2)
+        log.write("KC390_AI_CAMERA", log.INFO, string.format("shot=%d distance=%d time=%.2f error=%.4f", nextShot, shots[nextShot].distance, current - started, error))
+        local request = io.open(lfs.writedir() .. "wing-capture.txt", "w")
+        if request then request:write("glass-" .. shots[nextShot].distance); request:close() end
+        nextShot = nextShot + 1
+    end
+end
+]=])
+end
 if scenario == "Wings" or scenario == "Missile" then
     local cameraConfig = scenario == "Missile" and ("local reference = { x = " .. cameraTarget.x .. ", z = " .. cameraTarget.y .. " }\nlocal capturePrefix = 'missile-'\n") or "local reference = nil\nlocal capturePrefix = 'wing-'\n"
     write(profile .. "/Scripts/Export.lua", cameraConfig .. [=[
@@ -466,7 +530,7 @@ function LuaExportAfterNextFrame()
 end
 ]=])
 end
-local limit = scenario == "Takeoff" and 300 or scenario == "Fans" and 25 or scenario == "Wings" and 30 or scenario == "Missile" and 175 or 75
+local limit = scenario == "Takeoff" and 300 or scenario == "Fans" and 25 or (scenario == "Wings" or scenario == "Glass") and 30 or scenario == "Missile" and 175 or 75
 write(profile .. "/Scripts/Hooks/kc390_ai_test.lua", "local runtime = " .. string.format("%q", runtime) .. "\nlocal limit = " .. limit .. "\n" .. [=[
 local callbacks, startedAt, injected = {}, nil, false
 local lastCheck = 0

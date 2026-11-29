@@ -3,7 +3,7 @@ param(
     [string]$DcsRoot = 'D:\Program Files\DCS World',
     [ValidateSet('bin', 'bin-mt')][string]$DcsBin = 'bin-mt',
     [string]$NormalProfile = (Join-Path $env:USERPROFILE 'Saved Games\DCS'),
-    [ValidateSet('Damage', 'Takeoff', 'Fans', 'Wings', 'Missile')][string]$Scenario = 'Damage',
+    [ValidateSet('Damage', 'Takeoff', 'Fans', 'Wings', 'Missile', 'Glass')][string]$Scenario = 'Damage',
     [ValidateSet('Tor', 'Strela10')][string]$MissileSystem = 'Tor',
     [ValidateSet('Left', 'Right')][string]$WingSide = 'Left',
     [switch]$AllowParallelDcs,
@@ -12,7 +12,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$useRendering = $Render -or $Scenario -in @('Fans', 'Wings', 'Missile')
+$useRendering = $Render -or $Scenario -in @('Fans', 'Wings', 'Missile', 'Glass')
 $root = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $lua = Join-Path $DcsRoot 'bin\luae.exe'
 & $lua (Join-Path $PSScriptRoot 'check_ai.lua') $root
@@ -29,7 +29,7 @@ $optionsPath = Join-Path $normalConfig 'options.lua'
 $optionsHash = (Get-FileHash -LiteralPath $optionsPath -Algorithm SHA256).Hash
 $tracked = @('Entry\KC-390.lua', 'Entry\KC-390_SFM.lua', 'Shapes\KC-390.lods', 'Shapes\KC-390.edm', 'Shapes\KC-390_lod01.edm', 'Shapes\KC-390_lod02.edm', 'Shapes\KC-390_lod03.edm', 'Shapes\KC-390_collision.edm')
 $tracked += @('Shapes\KC-390_NoseCone.edm', 'Shapes\KC-390_WingLeft.edm', 'Shapes\KC-390_WingRight.edm', 'Shapes\KC-390_CargoDoor.edm')
-$missionName = if ($Scenario -in @('Takeoff', 'Fans')) { 'KC-390 Takeoff Test.miz' } else { 'KC-390 AI Test.miz' }
+$missionName = if ($Scenario -in @('Takeoff', 'Fans', 'Glass')) { 'KC-390 Takeoff Test.miz' } else { 'KC-390 AI Test.miz' }
 $tracked += @('tools\check_ai.lua', 'tools\prepare_ai_test.lua', 'tools\validate_ai.ps1', ('Missions\QuickStart\' + $missionName))
 if ($Scenario -eq 'Missile') { $tracked += 'tools\missile_damage_test.lua' }
 $sourceHashes = @{}
@@ -64,7 +64,7 @@ try {
     $startInfo.Arguments = '-w ' + $profileName + $renderArgument + ' --force_disable_VR --mission "' + $testMission + '"'
     $process = [System.Diagnostics.Process]::Start($startInfo)
     Write-Output ('Isolated DCS PID={0}; mode={1}; existing sessions untouched={2}' -f $process.Id, $renderMode, ($existing.Id -join ','))
-    if ($Scenario -in @('Wings', 'Missile')) {
+    if ($Scenario -in @('Wings', 'Missile', 'Glass')) {
         $captureDirectory = Join-Path $testProfile 'ScreenShots'
         [IO.Directory]::CreateDirectory($captureDirectory) | Out-Null
         $requestPath = Join-Path $testProfile 'wing-capture.txt'
@@ -74,7 +74,7 @@ try {
             if ($elapsed.Elapsed.TotalSeconds -ge $TimeoutSeconds) { $timedOut = $true; break }
             if (-not (Test-Path -LiteralPath $requestPath)) { continue }
             $request = (Get-Content -LiteralPath $requestPath -Raw).Trim()
-            if ($request -eq $lastCapture -or $request -notmatch '^(wing|missile)-[0-9]+$') { continue }
+            if ($request -eq $lastCapture -or $request -notmatch '^(wing|missile|glass)-[0-9]+$') { continue }
             & (Join-Path $PSScriptRoot 'livery_viewer.ps1') -Action Capture -ProcessId $process.Id -OutputPath (Join-Path $captureDirectory ($request + '.png'))
             $lastCapture = $request
         }
@@ -117,6 +117,6 @@ $resultLog = Join-Path $work 'dcs.log'
 if (-not (Test-Path -LiteralPath $resultLog)) { throw 'No DCS log: the native test did not run.' }
 $markers = @(Select-String -LiteralPath $resultLog -Pattern 'KC390_AI_' | ForEach-Object { $_.Line })
 $markers | Write-Output
-$expectedResult = if ($Scenario -eq 'Wings') { 'KC390_AI_RESULT OBSERVED$' } else { 'KC390_AI_RESULT PASS$' }
+$expectedResult = if ($Scenario -in @('Wings', 'Glass')) { 'KC390_AI_RESULT OBSERVED$' } else { 'KC390_AI_RESULT PASS$' }
 $nativeExceptions = @(Select-String -LiteralPath $resultLog -Pattern '# C[0-9A-F]{7} (ACCESS_VIOLATION|EXCEPTION)|Minidump created')
 if ($timedOut -or $exitCode -ne 0 -or $nativeExceptions.Count -or -not ($markers -match $expectedResult) -or ($markers -match 'KC390_AI_RESULT (ERROR|FAIL)')) { throw 'Native AI validation did not pass. See the saved log.' }

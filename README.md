@@ -66,7 +66,7 @@ To update an existing local installation with this damage package, close DCS, it
 .\tools\Install-Damage.ps1
 ```
 
-The installer changes only the aircraft definition, nine damage-related models and the two documentation files. It checks hashes, saves a backup under `%LOCALAPPDATA%\KC390-Damage\Backups`, and never changes textures, liveries, SFM or normal DCS settings. Use `-Destination` for a different existing installation. To restore the backup path printed by the installer, run `.\tools\Install-Damage.ps1 -RestoreBackup '<backup path>'`; restoration refuses to overwrite later modifications.
+The installer changes only the aircraft definition, the damage-related and cockpit-glass models, the two shared glass textures (`glass_s.dds`, `gold_t.dds`) and the two documentation files. It checks hashes, saves a backup under `%LOCALAPPDATA%\KC390-Damage\Backups`, and never changes liveries, SFM or normal DCS settings. Use `-Destination` for a different existing installation. To restore the backup path printed by the installer, run `.\tools\Install-Damage.ps1 -RestoreBackup '<backup path>'`; restoration refuses to overwrite later modifications.
 
 ---
 
