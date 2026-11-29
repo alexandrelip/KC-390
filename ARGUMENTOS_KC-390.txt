@@ -1,0 +1,82 @@
+KC-390 - ARGUMENTOS DE MOVIMENTO
+
+No ModelViewer2:
+1. Ative "Animator plugin ui".
+2. Clique no primeiro campo azul ao lado de "SELECT ARGS".
+3. Cole a lista abaixo e pressione Enter.
+
+0,2,3,5,9,10,11,12,13,15,18,19,20,28,29,30,31,42,71,101,102,103,407,408
+
+TREM DE POUSO
+0   trem do nariz: 0 recolhido, 1 baixado
+2   direcao da roda do nariz: -1 direita, 1 esquerda
+3   trem principal direito: 0 recolhido, 1 baixado
+5   trem principal esquerdo: 0 recolhido, 1 baixado
+101 rotacao da roda do nariz
+102 rotacao das rodas principais direitas
+103 rotacao das rodas principais esquerdas
+
+COMANDOS DE VOO
+9   aileron esquerdo
+10  aileron direito
+11  profundor
+12  leme
+13  flaps
+15  spoilers
+
+PORTAS E RAMPA
+18  rampa traseira, estrutura e amortecedores
+19  porta lateral 1
+20  porta lateral 2
+
+MOTORES
+407 giro continuo do fan do motor 1
+408 giro continuo do fan do motor 2
+28  reversor motor 1
+29  reversor motor 2
+30  defletor esquerdo
+31  defletor direito
+
+No DCS, a IA controla automaticamente a fase 407/408 conforme os motores.
+Faixa -1 a 0: baixa rotacao; faixa 0 a 1: alta rotacao. Uma volta em cada faixa.
+No ModelViewer2, reproduza 407/408 em loop em uma dessas faixas para ver o giro.
+Nao usar 21/22 para os fans: esses argumentos nao fornecem o giro nativo.
+
+REABASTECIMENTO EM VOO
+42  mangueira/cesta esquerda: 0 recolhida, 1 estendida
+71  mangueira/cesta direita: 0 recolhida, 1 estendida
+
+DANO VISUAL
+0 no argumento de dano = parte intacta; 1 = parte destruida/oculta.
+Os argumentos abaixo sao separados dos 24 argumentos de movimento.
+
+140 nariz central                 141 lateral esquerda do nariz
+142 lateral direita do nariz      143 cockpit
+144 cabine esquerda               145 cabine direita
+146 piso da cabine                147 estrutura do trem dianteiro
+148 fuselagem esquerda            149 fuselagem direita
+150 motor esquerdo                151 motor direito
+152 estrutura do trem esquerdo    153 estrutura do trem direito
+154 ponta de asa esquerda         155 ponta de asa direita
+156 aileron esquerdo              157 aileron direito
+158 centro de asa esquerda        159 centro de asa direita
+160 flap externo esquerdo         161 flap externo direito
+162 raiz de asa esquerda          163 raiz de asa direita
+164 flap interno esquerdo         165 flap interno direito
+166 estabilizador esquerdo        167 estabilizador direito
+168 profundor esquerdo            169 profundor direito
+170 leme                          171 cauda
+172 lateral esquerda da cauda     173 lateral direita da cauda
+174 rampa/porta de carga           175 parte inferior da fuselagem
+176 roda dianteira                177 rodas esquerdas
+178 rodas direitas                179 parte superior da cauda
+
+No ModelViewer2, definir um argumento nao aciona deps_cells do Lua.
+Para simular a asa esquerda inteira ausente: 150,154,156,158,160,162,164 = 1.
+Para simular a asa direita inteira ausente: 151,155,157,159,161,163,165 = 1.
+Nariz completo ausente: 140,141,142 = 1. Rampa ausente: 174 = 1.
+No DCS essas dependencias sao declaradas na tabela Damage.
+
+Total: 24 argumentos de movimento e 40 de dano nos quatro LODs.
+As 211 trilhas de movimento e 905 chaves originais foram preservadas.
+Validacao visual em DCS/ModelViewer e multiplayer ainda pendente para o pacote de dano.
