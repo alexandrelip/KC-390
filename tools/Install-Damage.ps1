@@ -14,6 +14,10 @@ $files = @(
     'Shapes\KC-390_NoseCone.edm', 'Shapes\KC-390_WingLeft.edm',
     'Shapes\KC-390_WingRight.edm', 'Shapes\KC-390_CargoDoor.edm',
     'Textures\glass_s.dds', 'Textures\gold_t.dds',
+    'Liveries\KC-390\FAB 2852 - Refinada\kc390_fab_glass_s_colour.dds',
+    'Liveries\KC-390\FAB 2852 - Refinada\kc390_fab_gold_t_colour.dds',
+    'Liveries\KC-390\Embraer Millennium - Cinza\kc390_embraer_glass_s_colour.dds',
+    'Liveries\KC-390\Embraer Millennium - Cinza\kc390_embraer_gold_t_colour.dds',
     'ARGUMENTOS_KC-390.txt', 'README.md'
 )
 if ($destinationRoot -eq $root.TrimEnd('\', '/')) { throw 'The installed mod must be separate from the source project.' }
@@ -105,4 +109,4 @@ try {
     $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
     Write-Output ('Backup and restore manifest: ' + $backup)
 }
-Write-Output ('PASS: installed and verified ' + $records.Count + ' files. Liveries, SFM and normal DCS options were not changed.')
+Write-Output ('PASS: installed and verified ' + $records.Count + ' files. SFM, other textures and normal DCS options were not changed.')

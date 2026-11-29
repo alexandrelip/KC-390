@@ -445,12 +445,18 @@ if rendered then
     options.difficulty.externalViews, options.difficulty.spectatorExternalViews = true, true
     options.difficulty.labels = 0
 end
-if scenario == "Wings" or scenario == "Missile" or scenario == "Glass" then options.graphics.width, options.graphics.height = 1280, 720 end
+if scenario == "Wings" or scenario == "Missile" then options.graphics.width, options.graphics.height = 1280, 720 end
+if scenario == "Glass" then options.graphics.width, options.graphics.height = 1920, 1080 end
 write(profile .. "/Config/options.lua", "options = " .. serialize(options))
 if scenario == "Glass" then
     write(profile .. "/Scripts/Export.lua", [=[
--- Distance in metres from the cockpit centre for each capture; the camera sits ahead of the nose, to the left and above.
-local shots = { { at = 5, distance = 14 }, { at = 9, distance = 30 }, { at = 13, distance = 60 }, { at = 17, distance = 110 } }
+-- Each capture looks at the cockpit from ahead of the nose; the camera cannot go closer than about 13 m, so the images are cropped later.
+local shots = {
+    { at = 5, id = 1, forward = 1.0, side = 0.0, height = 0.15, distance = 14 },
+    { at = 9, id = 2, forward = 0.9, side = -0.45, height = 0.2, distance = 14 },
+    { at = 13, id = 3, forward = 0.9, side = 0.45, height = 0.2, distance = 14 },
+    { at = 17, id = 4, forward = 0.7, side = -0.7, height = 0.55, distance = 14 },
+}
 local targetId, lastPosition, lastHeading, started, nextShot = nil, nil, nil, nil, 1
 local function normalize(vector)
     local length = math.sqrt(vector.x^2 + vector.y^2 + vector.z^2)
@@ -471,7 +477,7 @@ function LuaExportAfterNextFrame()
     local rightward = { x = -math.sin(lastHeading), y = 0, z = math.cos(lastHeading) }
     local shot = shots[math.min(nextShot, #shots)]
     local look = { x = lastPosition.x + ahead.x * 9.5, y = lastPosition.y + 0.6, z = lastPosition.z + ahead.z * 9.5 }
-    local offset = { x = ahead.x * 0.75 - rightward.x * 0.65, y = 0.12, z = ahead.z * 0.75 - rightward.z * 0.65 }
+    local offset = { x = ahead.x * shot.forward + rightward.x * shot.side, y = shot.height, z = ahead.z * shot.forward + rightward.z * shot.side }
     offset = normalize(offset)
     local position = { x = look.x + offset.x * shot.distance, y = look.y + offset.y * shot.distance, z = look.z + offset.z * shot.distance }
     local forward = normalize({ x = look.x - position.x, y = look.y - position.y, z = look.z - position.z })
@@ -481,9 +487,9 @@ function LuaExportAfterNextFrame()
     if nextShot <= #shots and current - started >= shots[nextShot].at then
         local camera = LoGetCameraPosition()
         local error = math.sqrt((camera.p.x - position.x)^2 + (camera.p.y - position.y)^2 + (camera.p.z - position.z)^2)
-        log.write("KC390_AI_CAMERA", log.INFO, string.format("shot=%d distance=%d time=%.2f error=%.4f", nextShot, shots[nextShot].distance, current - started, error))
+        log.write("KC390_AI_CAMERA", log.INFO, string.format("shot=%d time=%.2f error=%.4f", shots[nextShot].id, current - started, error))
         local request = io.open(lfs.writedir() .. "wing-capture.txt", "w")
-        if request then request:write("glass-" .. shots[nextShot].distance); request:close() end
+        if request then request:write("glass-" .. shots[nextShot].id); request:close() end
         nextShot = nextShot + 1
     end
 end
