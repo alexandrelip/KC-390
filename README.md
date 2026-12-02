@@ -66,7 +66,9 @@ To update an existing local installation with this damage package, close DCS, it
 .\tools\Install-Damage.ps1
 ```
 
-The installer changes only the aircraft definition, the damage-related and cockpit-glass models, the glass textures (shared `glass_s.dds`/`gold_t.dds` and the glass colour textures of the two liveries that have their own) and the two documentation files. It checks hashes, saves a backup under `%LOCALAPPDATA%\KC390-Damage\Backups`, and never changes SFM or normal DCS settings. Use `-Destination` for a different existing installation. To restore the backup path printed by the installer, run `.\tools\Install-Damage.ps1 -RestoreBackup '<backup path>'`; restoration refuses to overwrite later modifications.
+The installer changes only `entry.lua`, the aircraft definition, the damage-related and cockpit-glass models, the zipped texture archive (`Textures\KC-390.zip`), the zipped liveries (`Liveries\KC-390\*.zip`) and the two documentation files. It checks hashes, saves a backup under `%LOCALAPPDATA%\KC390-Damage\Backups`, and never changes SFM or normal DCS settings. Use `-Destination` for a different existing installation. To restore the backup path printed by the installer, run `.\tools\Install-Damage.ps1 -RestoreBackup '<backup path>'`; restoration refuses to overwrite later modifications.
+
+For an isolated native landing test at Batumi, run `.\tools\validate_ai.ps1 -Scenario Landing -Render -TimeoutSeconds 600` with DCS closed. The test checks runway touchdown, all three extended gear legs, descent no greater than 4 m/s, full aircraft health and deceleration below 12 m/s for taxi after at least 15 seconds of rollout. It preserves the normal DCS profile and removes temporary authentication files after exit.
 
 ---
 

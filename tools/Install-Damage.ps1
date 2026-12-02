@@ -9,17 +9,18 @@ $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $destinationRoot = [IO.Path]::GetFullPath($Destination).TrimEnd('\', '/')
 $files = @(
+    'entry.lua',
     'Entry\KC-390.lua', 'Shapes\KC-390.edm', 'Shapes\KC-390_lod01.edm',
     'Shapes\KC-390_lod02.edm', 'Shapes\KC-390_lod03.edm', 'Shapes\KC-390_collision.edm',
     'Shapes\KC-390_NoseCone.edm', 'Shapes\KC-390_WingLeft.edm',
     'Shapes\KC-390_WingRight.edm', 'Shapes\KC-390_CargoDoor.edm',
-    'Textures\glass_s.dds', 'Textures\gold_t.dds',
-    'Liveries\KC-390\FAB 2852 - Refinada\kc390_fab_glass_s_colour.dds',
-    'Liveries\KC-390\FAB 2852 - Refinada\kc390_fab_gold_t_colour.dds',
-    'Liveries\KC-390\Embraer Millennium - Cinza\kc390_embraer_glass_s_colour.dds',
-    'Liveries\KC-390\Embraer Millennium - Cinza\kc390_embraer_gold_t_colour.dds',
+    'Textures\KC-390.zip',
     'ARGUMENTOS_KC-390.txt', 'README.md'
 )
+$liveryZips = @(Get-ChildItem -LiteralPath (Join-Path $root 'Liveries\KC-390') -File -Filter '*.zip' -ErrorAction SilentlyContinue | ForEach-Object {
+    $_.FullName.Substring($root.Length + 1)
+})
+$files += $liveryZips
 if ($destinationRoot -eq $root.TrimEnd('\', '/')) { throw 'The installed mod must be separate from the source project.' }
 if (-not (Test-Path -LiteralPath (Join-Path $destinationRoot 'Entry\KC-390_SFM.lua'))) {
     throw 'Destination must be an existing KC-390 installation.'

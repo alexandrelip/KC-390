@@ -3,9 +3,10 @@ param(
     [string]$DcsRoot = 'D:\Program Files\DCS World',
     [ValidateSet('bin', 'bin-mt')][string]$DcsBin = 'bin-mt',
     [string]$NormalProfile = (Join-Path $env:USERPROFILE 'Saved Games\DCS'),
-    [ValidateSet('Damage', 'Takeoff', 'Fans', 'Wings', 'Missile', 'Glass')][string]$Scenario = 'Damage',
+    [ValidateSet('Damage', 'Takeoff', 'Landing', 'Fans', 'Wings', 'Missile', 'Glass')][string]$Scenario = 'Damage',
     [ValidateSet('Tor', 'Strela10')][string]$MissileSystem = 'Tor',
     [ValidateSet('Left', 'Right')][string]$WingSide = 'Left',
+    [string]$Livery = '',
     [switch]$AllowParallelDcs,
     [switch]$Render,
     [ValidateRange(120, 600)][int]$TimeoutSeconds = 360
@@ -52,7 +53,7 @@ try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [System.IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $root ('Missions\QuickStart\' + $missionName)), (Join-Path $work 'staged'))
     $renderMode = if ($useRendering) { 'Render' } else { 'Headless' }
-    & $lua (Join-Path $PSScriptRoot 'prepare_ai_test.lua') $work $testProfile $Scenario $renderMode $WingSide $MissileSystem
+    & $lua (Join-Path $PSScriptRoot 'prepare_ai_test.lua') $work $testProfile $Scenario $renderMode $WingSide $MissileSystem $Livery
     if ($LASTEXITCODE -ne 0) { throw 'Mission generation failed.' }
     $testMission = Join-Path $work 'AI-validation.miz'
     [System.IO.Compression.ZipFile]::CreateFromDirectory((Join-Path $work 'staged'), $testMission)
@@ -61,7 +62,7 @@ try {
     $startInfo.WorkingDirectory = $DcsRoot
     $startInfo.UseShellExecute = $false
     $renderArgument = if ($useRendering) { '' } else { ' --norender' }
-    $startInfo.Arguments = '-w ' + $profileName + $renderArgument + ' --force_disable_VR --mission "' + $testMission + '"'
+    $startInfo.Arguments = '-w ' + $profileName + $renderArgument + ' --no-launcher --force_disable_VR --mission "' + $testMission + '"'
     $process = [System.Diagnostics.Process]::Start($startInfo)
     Write-Output ('Isolated DCS PID={0}; mode={1}; existing sessions untouched={2}' -f $process.Id, $renderMode, ($existing.Id -join ','))
     if ($Scenario -in @('Wings', 'Missile', 'Glass')) {

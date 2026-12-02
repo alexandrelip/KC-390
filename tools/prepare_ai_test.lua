@@ -4,6 +4,7 @@ local scenario = arg[3] or "Damage"
 local rendered = arg[4] == "Render"
 local wingSide = arg[5] == "Right" and 1 or -1
 local missileSystem = arg[6] or "Tor"
+local liveryOverride = arg[7] and arg[7] ~= "" and arg[7] or nil
 local scriptRoot = (arg[0]:gsub("\\", "/")):match("^(.*)/")
 local cameraTarget
 local function serialize(value)
@@ -96,6 +97,7 @@ elseif scenario == "Glass" then
     parked.name, parked.groupId, parked.uncontrolled = "GLASS_COLD_GROUP", 201, true
     parked.units = { assert(loadstring("return " .. serialize(prototype)))() }
     parked.units[1].name, parked.units[1].unitId = "GLASS_KC390", 201
+    if liveryOverride then parked.units[1].livery_id = liveryOverride end
     assert(parked.route.points[1].type == "TakeOffParking", "Glass test requires a cold parking mission")
     for _, coalitionData in pairs(mission.coalition) do coalitionData.country = {} end
     mission.coalition.blue.country = { { id = 2, name = "USA", plane = { group = { parked } } } }
@@ -109,6 +111,26 @@ elseif scenario == "Damage" then
             makeGroup("KC-390", "AI_KC390", 103, 4000),
         } } },
     }
+elseif scenario == "Landing" then
+    local group = makeGroup("KC-390", "LANDING_KC390", 101, 0)
+    local unit = group.units[1]
+    unit.x, unit.y, unit.alt, unit.speed = -344990.9375, 603136.9375, 900, 95
+    unit.heading = math.atan2(15000, -11000)
+    unit.psi = -unit.heading
+    unit.livery_id = liveryOverride or "FAB Standard"
+    group.x, group.y = unit.x, unit.y
+    group.route.points = {
+        { type = "Turning Point", action = "Turning Point", x = unit.x, y = unit.y,
+          alt = unit.alt, alt_type = "BARO", speed = unit.speed, speed_locked = true,
+          task = { id = "ComboTask", params = { tasks = {} } } },
+        { type = "Land", action = "Landing", x = -355990.9375, y = 618136.9375,
+          alt = 10, alt_type = "BARO", speed = 64, airdromeId = 22,
+          task = { id = "ComboTask", params = { tasks = {} } } },
+    }
+    for _, coalitionData in pairs(mission.coalition) do coalitionData.country = {} end
+    mission.coalition.blue.country = { { id = 2, name = "USA", plane = { group = { group } } } }
+    mission.start_time = 43200
+    for _, wind in pairs(mission.weather.wind) do wind.speed = 0 end
 elseif scenario == "Fans" then
     local parked = assert(loadstring("return " .. serialize(prototypeGroup)))()
     parked.name, parked.groupId, parked.uncontrolled = "FAN_COLD_GROUP", 201, true
@@ -355,6 +377,55 @@ timer.scheduleFunction(function(_, currentTime)
     if not finished then return currentTime + 2 end
 end, nil, timer.getTime() + 2)
 ]=]
+elseif scenario == "Landing" then
+    runtime = [=[
+if KC390_AI_RUNNING then return end
+KC390_AI_RUNNING = true
+env.info("KC390_AI_START landing")
+local started, touchdown, previous, lastLog = timer.getTime(), nil, nil, -10
+local airborne = false
+timer.scheduleFunction(function(_, currentTime)
+    local ok, finished = pcall(function()
+        local unit = assert(Unit.getByName("LANDING_KC390"), "Landing aircraft disappeared")
+        assert(unit:isExist() and unit:getLife() == 20, "Collision or damage during landing")
+        local point, velocity = unit:getPoint(), unit:getVelocity()
+        local speed = math.sqrt(velocity.x^2 + velocity.y^2 + velocity.z^2)
+        local agl = point.y - land.getHeight({ x = point.x, y = point.z })
+        local inAir = unit:inAir()
+        local nose, left, right = unit:getDrawArgumentValue(0), unit:getDrawArgumentValue(5), unit:getDrawArgumentValue(3)
+        airborne = airborne or inAir
+        if currentTime - lastLog >= 5 then
+            env.info(string.format("KC390_AI_LANDING time=%.1f life=%.1f speed=%.2f agl=%.2f vy=%.3f gear=%.3f,%.3f,%.3f air=%s x=%.1f z=%.1f",
+                currentTime - started, unit:getLife(), speed, agl, velocity.y, nose, left, right, tostring(inAir), point.x, point.z))
+            lastLog = currentTime
+        end
+        if airborne and not inAir and not touchdown then
+            assert(previous, "Missing airborne landing sample")
+            local surface = land.getSurfaceType({ x = point.x, y = point.z })
+            env.info(string.format("KC390_AI_TOUCHDOWN time=%.2f speed=%.2f vy=%.3f surface=%d gear=%.3f,%.3f,%.3f",
+                currentTime - started, speed, previous.vy, surface, nose, left, right))
+            assert(surface == land.SurfaceType.RUNWAY, "Touchdown outside runway")
+            assert(nose >= 0.95 and left >= 0.95 and right >= 0.95, "Landing gear not fully extended")
+            assert(previous.vy >= -4, "Hard landing: descent exceeds 4 m/s")
+            touchdown = currentTime
+        end
+        if touchdown and not inAir and currentTime - touchdown >= 15 and speed < 12 then
+            env.info(string.format("KC390_AI_LANDING PASS rollout=%.1f speed=%.2f life=%.1f", currentTime - touchdown, speed, unit:getLife()))
+            env.info("KC390_AI_RESULT PASS")
+            trigger.action.setUserFlag("KC390_AI_DONE", 1)
+            return true
+        end
+        assert(currentTime - started < 530, "Landing/rollout did not finish within 530 simulation seconds")
+        previous = { vy = velocity.y }
+    end)
+    if not ok then
+        env.error("KC390_AI_RESULT ERROR " .. tostring(finished))
+        trigger.action.setUserFlag("KC390_AI_DONE", 1)
+        return
+    end
+    if not finished then return currentTime + 0.1 end
+end, nil, timer.getTime() + 0.1)
+]=]
 elseif scenario == "Fans" then
     runtime = [=[
 if KC390_AI_RUNNING then return end
@@ -536,7 +607,7 @@ function LuaExportAfterNextFrame()
 end
 ]=])
 end
-local limit = scenario == "Takeoff" and 300 or scenario == "Fans" and 25 or (scenario == "Wings" or scenario == "Glass") and 30 or scenario == "Missile" and 175 or 75
+local limit = scenario == "Landing" and 540 or scenario == "Takeoff" and 300 or scenario == "Fans" and 25 or (scenario == "Wings" or scenario == "Glass") and 30 or scenario == "Missile" and 175 or 75
 write(profile .. "/Scripts/Hooks/kc390_ai_test.lua", "local runtime = " .. string.format("%q", runtime) .. "\nlocal limit = " .. limit .. "\n" .. [=[
 local callbacks, startedAt, injected = {}, nil, false
 local lastCheck = 0

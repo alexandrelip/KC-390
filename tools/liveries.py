@@ -433,7 +433,7 @@ def build(work: Path, parts: list[str] | None) -> None:
     original = load_livery(ROOT / "Liveries" / "KC-390" / "FAB Standard" / "description.lua")
     selected = sorted({binding["texture"] for binding in original if binding["slot"] == 0 and (
         (binding["texture"].endswith("_c") and not any(token in binding["texture"] for token in ("flightdeck", "cargo")))
-        or binding["texture"] in ("gold_t", "glass_s")
+        or binding["texture"] in ("gold_t", "glass_s", "kc390_gold_t", "kc390_glass_s")
     )})
     if parts:
         if not set(parts).issubset(selected):
@@ -455,7 +455,7 @@ def build(work: Path, parts: list[str] | None) -> None:
             with Image.open(source_path) as original_image:
                 original_image.load()
                 source = original_image.convert("RGBA")
-            if name in ("gold_t", "glass_s"):
+            if name in ("gold_t", "glass_s", "kc390_gold_t", "kc390_glass_s"):
                 colour = Image.new("RGBA", source.size, (43, 57, 61, 255))
                 colour.putalpha(source.getchannel("A"))
                 maps = {"colour": colour, "normal": Image.new("RGB", (4, 4), (128, 128, 255)), "roughmet": Image.new("RGB", (128, 128), (255, 28, 0))}
