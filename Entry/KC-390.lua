@@ -6,7 +6,8 @@
 --
 --  Modelo 3D (.edm) + animacoes convertidos do FSX (FABv KC-390 v1.5)
 --  via ModelConverterX + 3ds Max + exportador EDM da ED.
---  Args reais no EDM: 0,2,3,5,9,10,11,12,13,15,18,19,20,28,29,30,31,42,71,101,102,103,407,408
+--  Args reais no EDM: 0,2,3,5,9,10,11,12,13,15,28,29,42,71,101,102,103,407,408 e
+--  900,901,902,903,904 (todos os quadros travados na pose fechada; EDM declara 905 argumentos)
 -- =====================================================================
 
 KC_390 =
@@ -105,7 +106,7 @@ KC_390 =
         [11] = { -0.5, -0.5,  -5.6 },
     },
 
-    net_animation = { 0, 2, 3, 5, 9, 10, 11, 12, 13, 15, 18, 19, 20, 28, 29, 30, 31, 42, 71, 101, 102, 103, 407, 408 },
+    net_animation = { 0, 2, 3, 5, 9, 10, 11, 12, 13, 15, 900, 901, 902, 28, 29, 903, 904, 42, 43, 44, 47, 48, 71, 101, 102, 103, 407, 408 },
 
     -- Tipo de operacao de pista (CTOL = decolagem/pouso convencional)
     takeoff_and_landing_type = "CTOL",
@@ -288,8 +289,8 @@ KC_390 =
     refueling_points_count  = 2,
     refueling_points =
     {
-        [1] = { pos = { -31.64, -7.11, -14.04 }, clientType = 3 },
-        [2] = { pos = { -31.64, -7.11,  13.95 }, clientType = 3 },
+        [1] = { pos = { -31.000, -7.113588, -14.044853 }, clientType = 3 },
+        [2] = { pos = { -31.000, -7.113590,  13.951383 }, clientType = 3 },
     },
     Pylons = {},
     Tasks =
@@ -334,15 +335,15 @@ add_aircraft(KC_390)
 --  12  : leme (rudder)
 --  13  : flaps
 --  15  : spoilers / freios de voo
---  18  : rampa de carga traseira (aberta/fechada)
---  19  : porta lateral 1
---  20  : porta lateral 2
+-- 900: rampa de carga traseira (aberta/fechada)
+-- 902: porta lateral direita (paraquedistas)
+-- 901: porta lateral esquerda (paraquedistas)
 --  21  : N1 / rotacao do fan - motor 1
 --  22  : N1 / rotacao do fan - motor 2
 --  28  : reversor de empuxo - motor 1
 --  29  : reversor de empuxo - motor 2
---  30  : defletor esquerdo
---  31  : defletor direito
+-- 903: defletor de ar esquerdo
+-- 904: defletor de ar direito
 --  42  : extensao da mangueira/cesta esquerda
 --  71  : extensao da mangueira/cesta direita
 -- 101  : rotacao roda do nariz

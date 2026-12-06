@@ -1,0 +1,14 @@
+{
+  "start": "air",
+  "fuel": 800,
+  "air_alt": 4000,
+  "air_speed": 150,
+  "heading_deg": 70,
+  "timeout_s": 600,
+  "max_model_s": 460,
+  "server": true,
+  "server_delay_s": 2.0,
+  "payload": {"gun": 100, "chaff": 0, "flare": 0},
+  "opts": {"min_alt_m": 1500, "preset": "T1RL", "player_name": "P4 probe pilot", "wing_name": "R3 Wing", "tanker": "KC130", "ext_shots": true, "pilot_max_s": 400, "pass_miss_s": 10, "post_wing_s": 10},
+  "server_cfg": {"preset": "T1RL", "tanker": "KC130", "start_behind": 100, "wing_fuel_kg": 250, "wing_spawn_s": 95, "wing_behind": 150, "report_s": 1, "spawn_at_s": 14, "tanker_mhz": 127.5, "arg_scan_s": 0.5, "arg_first": 0, "arg_last": 200}
+}

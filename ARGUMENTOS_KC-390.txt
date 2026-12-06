@@ -5,7 +5,7 @@ No ModelViewer2:
 2. Clique no primeiro campo azul ao lado de "SELECT ARGS".
 3. Cole a lista abaixo e pressione Enter.
 
-0,2,3,5,9,10,11,12,13,15,18,19,20,28,29,30,31,42,71,101,102,103,407,408
+0,2,3,5,9,10,11,12,13,15,28,29,42,43,44,47,48,71,101,102,103,407,408,900,901,902,903,904
 
 TREM DE POUSO
 0   trem do nariz: 0 recolhido, 1 baixado
@@ -25,17 +25,22 @@ COMANDOS DE VOO
 15  spoilers
 
 PORTAS E RAMPA
-18  rampa traseira, estrutura e amortecedores
-19  porta lateral 1
-20  porta lateral 2
+O DCS escreve valores proprios nos argumentos baixos (o 18 oscila de -1 a 1 em taxi e o 31 fica em 0,1), por isso
+rampa, portas e defletores usam argumentos altos. O EDM precisa declarar pelo menos 905 argumentos;
+remapear para 900-904 deixando a contagem antiga (409) nao inicializa corretamente a pose fechada.
+Nesta versao TODOS os quadros destes argumentos foram travados na pose fechada: nao podem abrir,
+nem em REVO, nem em solo. O dano fisico TAIL_BOTTOM (174) e o fragmento CargoDoor permanecem funcionais.
+900 rampa traseira, estrutura e amortecedores
+902 porta lateral direita
+901 porta lateral esquerda
+904 defletor de ar direito
+903 defletor de ar esquerdo
 
 MOTORES
 407 giro continuo do fan do motor 1
 408 giro continuo do fan do motor 2
 28  reversor motor 1
 29  reversor motor 2
-30  defletor esquerdo
-31  defletor direito
 
 No DCS, a IA controla automaticamente a fase 407/408 conforme os motores.
 Faixa -1 a 0: baixa rotacao; faixa 0 a 1: alta rotacao. Uma volta em cada faixa.
@@ -80,3 +85,17 @@ No DCS essas dependencias sao declaradas na tabela Damage.
 Total: 24 argumentos de movimento e 40 de dano nos quatro LODs.
 As 211 trilhas de movimento e 905 chaves originais foram preservadas.
 Validacao visual em DCS/ModelViewer e multiplayer ainda pendente para o pacote de dano.
+
+BALANCO NATIVO DAS CESTAS
+43/44 balanco vertical/lateral da mangueira esquerda
+47/48 balanco vertical/lateral da mangueira direita
+42/71 extensao e compressao linear de contato (faixa 0,70 a 1,00)
+Os conectores usam escala unitaria; a malha da cesta conserva o tamanho original.
+Os pontos Lua ficam na garganta central em x=-31,000 m, cerca de 0,64 m dentro da borda traseira. O conector fica mais 0,24 m a frente, como o deslocamento de insercao nativo. A borda mede cerca de 0,69 m; a geometria conserva seu tamanho.
+
+ESTADO FINAL DA VALIDACAO (2026-12-06)
+Rampa, portas e defletores: argumentos 900-904 travados fechados em todos os quadros; contagem EDM >=905. Dano e fragmento KC-390_CargoDoor preservados.
+Mangueiras: 42/71 extensao, 43/44 e 47/48 oscilacao; compressao linear de 0,70 a 1,00. Cestas conservam tamanho; captura na garganta, nao na borda.
+F-5EM, A-4E-C e AMX: transferencia e insercao alinhada registradas em voos Player. Usuario confirmou todos funcionando; Hornet/UH60 nao possuem PASS automatizado final de transferencia neste conjunto de logs.
+UH60: habilitar AddPropAircraft.FuelProbeEnabled=true e estender a sonda por comando proprio; nao alterar o mod.
+Ferramentas: remap_door_args, lock_cargo_doors, orient_drogue_connector, add_hose_swing, unit_drogue_scale, native_hose_basis, rigid_hose_contact, linear_hose_contact, calibrate_drogue_offset e tools\Revo.

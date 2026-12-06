@@ -63,12 +63,15 @@ for _, dispenser in ipairs(aircraft.chaff_flare_dispenser) do
     assert(math.abs(direction_length - 1) < 0.00001)
 end
 local animated = {}
-assert(#aircraft.net_animation == 24 and #aircraft.net_animation <= 32)
+assert(#aircraft.net_animation == 28 and #aircraft.net_animation <= 32)
 for _, argument in ipairs(aircraft.net_animation) do
     assert(not animated[argument], "Duplicate network argument")
     animated[argument] = true
 end
 assert(animated[42] and animated[71], "Refueling hoses must replicate")
+for _, argument in ipairs({43,44,47,48}) do assert(animated[argument], "Native drogue swing must replicate") end
+for _, argument in ipairs({ 900, 901, 902, 903, 904 }) do assert(animated[argument], "Door/ramp/deflector argument must replicate") end
+for _, argument in ipairs({ 18, 19, 20, 30, 31 }) do assert(not animated[argument], "DCS drives this argument itself and would open the doors") end
 assert(animated[407] and animated[408], "Native engine fan rotation arguments must replicate")
 local model = assert(environment.model)
 assert(#model.lods == 4 and model.collision_shell == "KC-390_collision.edm")

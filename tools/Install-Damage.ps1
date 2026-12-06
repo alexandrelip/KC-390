@@ -8,6 +8,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $destinationRoot = [IO.Path]::GetFullPath($Destination).TrimEnd('\', '/')
+$ancestor = $destinationRoot
+while ($ancestor) {
+    if ((Test-Path -LiteralPath $ancestor) -and ((Get-Item -LiteralPath $ancestor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Linked installation destination refused: $ancestor"
+    }
+    $ancestor = Split-Path -Parent $ancestor
+}
 $files = @(
     'entry.lua',
     'Entry\KC-390.lua', 'Shapes\KC-390.edm', 'Shapes\KC-390_lod01.edm',
@@ -15,7 +22,11 @@ $files = @(
     'Shapes\KC-390_NoseCone.edm', 'Shapes\KC-390_WingLeft.edm',
     'Shapes\KC-390_WingRight.edm', 'Shapes\KC-390_CargoDoor.edm',
     'Textures\KC-390.zip',
-    'ARGUMENTOS_KC-390.txt', 'README.md'
+    'ARGUMENTOS_KC-390.txt', 'README.md',
+    'Missions\QuickStart\KC-390 REVO Player F-5EM.miz',
+    'Missions\QuickStart\KC-390 REVO Player A-4E-C.miz',
+    'Missions\QuickStart\KC-390 REVO Player FA-18C.miz',
+    'Missions\QuickStart\KC-390 REVO Player UH-60L.miz'
 )
 $liveryZips = @(Get-ChildItem -LiteralPath (Join-Path $root 'Liveries\KC-390') -File -Filter '*.zip' -ErrorAction SilentlyContinue | ForEach-Object {
     $_.FullName.Substring($root.Length + 1)
@@ -78,7 +89,7 @@ $records = @(foreach ($relative in $files) {
 })
 if (-not $records.Count) { Write-Output 'PASS: installation already matches the source damage package.'; return }
 if (-not $PSCmdlet.ShouldProcess($destinationRoot, ('Back up and install {0} KC-390 files' -f $records.Count))) { return }
-$backup = Join-Path $env:LOCALAPPDATA ('KC390-Damage\Backups\Install-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$backup = Join-Path $root ('TestEvidence\Backups\Install-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 [IO.Directory]::CreateDirectory($backup) | Out-Null
 $manifestPath = Join-Path $backup 'deployment.json'
 $manifest = [pscustomobject]@{ Schema = 1; State = 'BackedUp'; Destination = $destinationRoot; Files = $records }
