@@ -59,6 +59,8 @@ Left/right component thresholds remain symmetric, all 40 cells have explicit fin
 2. Start DCS World; the KC-390 Millennium will appear in the Encyclopedia / Mission Editor as an AI-only unit.
 3. Use it as `Transport` or `Refueling` (tanker) in the Mission Editor.
 
+Download the current `master` branch for the complete package, including [Textures/KC-390.zip](Textures/KC-390.zip) and the livery ZIPs in [Liveries/KC-390](Liveries/KC-390). Leave these archives compressed and in their folders; DCS loads them directly. The earlier `KC-390_alpha_0.5` tag does not include these archives.
+
 To update an existing local installation with this damage package, close DCS, its updater and ModelViewer2, then run:
 
 ```powershell

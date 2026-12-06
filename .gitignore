@@ -4,6 +4,8 @@ luac.out
 # luarocks build files
 *.src.rock
 *.zip
+!Textures/KC-390.zip
+!Liveries/KC-390/*.zip
 *.tar.gz
 
 # Object files
