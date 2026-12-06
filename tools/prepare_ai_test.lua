@@ -108,6 +108,7 @@ elseif scenario == "Views" then
     parked.name, parked.groupId, parked.uncontrolled = "VIEWS_GROUP", 201, true
     parked.units = { assert(loadstring("return " .. serialize(prototype)))() }
     parked.units[1].name, parked.units[1].unitId = "VIEWS_KC390", 201
+    if liveryOverride then parked.units[1].livery_id = liveryOverride end
     assert(parked.route.points[1].type == "TakeOffParking", "Views test requires a cold parking mission")
     for _, coalitionData in pairs(mission.coalition) do coalitionData.country = {} end
     mission.coalition.blue.country = { { id = 2, name = "USA", plane = { group = { parked } } } }
@@ -116,6 +117,7 @@ elseif scenario == "ViewsAir" then
     for _, coalitionData in pairs(mission.coalition) do coalitionData.country = {} end
     local group = makeGroup("KC-390", "VIEWS_KC390", 101, 0)
     group.units[1].alt, group.units[1].speed = 1500, 150
+    if liveryOverride then group.units[1].livery_id = liveryOverride end
     for _, point in ipairs(group.route.points) do point.alt, point.speed = 1500, 150 end
     mission.coalition.blue.country = { { id = 2, name = "USA", plane = { group = { group } } } }
     mission.start_time = 43200
